@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<meta name="description" content="Controle diário de produção, metas e pagamentos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Controle de Produção</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#152536;--muted:#667789;--blue:#1769aa;--green:#16845b;--red:#c0392b;--line:#e3eaf0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#102a43;color:white;padding:22px 16px 20px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#c8d7e5;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 12px 40px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #102a4308}
+.stat small{color:var(--muted);display:block;font-size:12px}.stat strong{display:block;font-size:21px;margin-top:4px}
+h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row.wrap{flex-wrap:wrap}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}
+input,select{font:inherit;border:1px solid #cbd6e0;border-radius:9px;padding:10px;width:100%;background:white;color:var(--ink)}
+button{font:inherit;border:0;border-radius:10px;padding:11px 13px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e8f0f7;color:#17496e}button.green{background:var(--green)}button.danger{background:#fff0ee;color:var(--red)}button.small{padding:7px 10px;font-size:12px}
+.product{display:grid;grid-template-columns:1fr 78px 76px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.product:last-child{border-bottom:0}.product-name{font-weight:650}.product-price{font-size:12px;color:var(--muted)}
+.qty{padding:8px 5px;text-align:center}.money{font-weight:750}.progress{height:9px;background:#e7edf2;border-radius:20px;overflow:hidden;margin-top:8px}.progress span{height:100%;display:block;background:var(--green);width:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.notice{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+dialog{border:0;border-radius:16px;max-width:420px;width:calc(100% - 28px);padding:20px;box-shadow:0 15px 60px #0004}dialog::backdrop{background:#0b1b2a88}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+@media(min-width:600px){main{padding-top:20px}.grid.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Controle de Produção</h1><p>Acompanhe sua produção, suas metas e seus pagamentos.</p></header>
+<main>
+  <div class="grid stats">
+    <section class="card stat"><small>Produção de hoje</small><strong id="todayTotal">R$ 0,00</strong></section>
+    <section class="card stat"><small>Produção da quinzena</small><strong id="periodTotal">R$ 0,00</strong></section>
+    <section class="card stat"><small>Meta diária</small><strong id="dayGoalLabel">R$ 0,00</strong></section>
+    <section class="card stat"><small>Meta salarial</small><strong id="payGoalLabel">R$ 0,00</strong></section>
+  </div>
+
+  <section class="card">
+    <div class="row wrap"><h2>Metas</h2><button class="secondary small" id="editGoals">Editar metas</button></div>
+    <div class="row"><span class="muted">Meta diária</span><b id="dayProgressText">R$ 0,00 / R$ 0,00</b></div>
+    <div class="progress"><span id="dayProgress"></span></div>
+    <div class="row" style="margin-top:14px"><span class="muted">Meta salarial da quinzena</span><b id="payProgressText">R$ 0,00 / R$ 0,00</b></div>
+    <div class="progress"><span id="payProgress"></span></div>
+    <p class="notice">As metas acompanham o calendário. A produção diária é separada por data; ao virar o dia, o registro de hoje começa zerado automaticamente.</p>
+  </section>
+
+  <section class="card">
+    <div class="row wrap"><h2>Produção de hoje</h2><input type="date" id="selectedDate" style="width:auto;max-width:155px"></div>
+    <p class="notice">Informe quantas unidades produziu de cada produto na data selecionada.</p>
+    <div id="products"></div>
+    <div class="row" style="padding-top:12px"><span>Total do dia</span><strong class="money" id="selectedTotal">R$ 0,00</strong></div>
+  </section>
+
+  <section class="card">
+    <div class="row wrap"><h2>Produtos</h2><button class="secondary small" id="addProduct">Adicionar produto</button></div>
+    <div id="productManager"></div>
+  </section>
+
+  <section class="card">
+    <h2>Fechamento da quinzena</h2>
+    <div class="row"><span class="muted">Período atual</span><b id="periodLabel"></b></div>
+    <div class="row" style="margin:12px 0"><span>Total a receber</span><strong class="money" id="payable">R$ 0,00</strong></div>
+    <button class="green" style="width:100%" id="paymentReceived">Pagamento recebido</button>
+    <p class="notice">Ao confirmar, o total da quinzena será guardado no histórico e a nova quinzena começará do zero. Os registros diários antigos permanecem no histórico.</p>
+  </section>
+
+  <section class="card">
+    <h2>Histórico de pagamentos</h2>
+    <div id="paymentsHistory"></div>
+  </section>
+  <section class="card">
+    <h2>Histórico diário</h2>
+    <div class="row wrap"><label for="historyMonth">Mês</label><input type="month" id="historyMonth" style="width:auto"></div>
+    <div id="dailyHistory"></div>
+  </section>
+  <footer>Seus dados ficam salvos neste aparelho. Faça backup se for trocar de celular.</footer>
+</main>
+
+<dialog id="goalDialog">
+ <form method="dialog" id="goalForm"><h2>Editar metas</h2>
+ <label for="dayGoal">Meta diária (R$)</label><input id="dayGoal" type="number" min="0" step=".01">
+ <label for="payGoal">Meta salarial por quinzena (R$)</label><input id="payGoal" type="number" min="0" step=".01">
+ <div class="actions" style="margin-top:16px"><button type="button" class="secondary" id="cancelGoals">Cancelar</button><button class="green" value="save">Salvar metas</button></div></form>
+</dialog>
+<dialog id="productDialog">
+ <form method="dialog" id="productForm"><h2 id="productDialogTitle">Produto</h2>
+ <input type="hidden" id="productId">
+ <label for="productName">Nome do produto</label><input id="productName" required maxlength="70">
+ <label for="productValue">Valor por unidade (R$)</label><input id="productValue" type="number" min="0" step=".01" required>
+ <div class="actions" style="margin-top:16px"><button type="button" class="secondary" id="cancelProduct">Cancelar</button><button class="green" value="save">Salvar</button></div></form>
+</dialog>
+<script>
+(function(){
+'use strict';
+const KEY='controle-producao-v2';
+const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const defaultProducts=[
+{id:'p1',name:'Cadeira de fibra grande',price:13,active:true},
+{id:'p2',name:'Cadeira de fibra pequena',price:8,active:true},
+{id:'p3',name:'Cadeira de nylon grande',price:4.5,active:true},
+{id:'p4',name:'Cadeira de nylon pequena',price:3,active:true},
+{id:'p5',name:'Jogo de área',price:70,active:true},
+{id:'p6',name:'Banco',price:8,active:true}
+];
+function fresh(){return {products:defaultProducts,goals:{day:0,pay:0},days:{},payments:[],periodStart:periodStart(today())}}
+function periodStart(date){const d=new Date(date+'T12:00:00');return date.slice(0,8)+(d.getDate()<=15?'01':'16')}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object')return {...fresh(),...x,goals:{...fresh().goals,...x.goals},products:Array.isArray(x.products)?x.products:defaultProducts,days:x.days||{},payments:x.payments||[]}}catch(e){}return fresh()}
+let state=load(), selected=today();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Não foi possível salvar. Verifique o espaço disponível no aparelho.')} }
+function dayData(date){if(!state.days[date])state.days[date]={qty:{}};if(!state.days[date].qty)state.days[date].qty={};return state.days[date]}
+function dayTotal(date){const q=dayData(date).qty;return state.products.reduce((s,p)=>s+(Number(q[p.id])||0)*(Number(p.price)||0),0)}
+function periodDates(){const start=state.periodStart||periodStart(today());return Object.keys(state.days).filter(d=>d>=start&&d<=today())}
+function periodTotal(){return periodDates().reduce((s,d)=>s+dayTotal(d),0)}
+function el(id){return document.getElementById(id)}
+function renderProducts(){const q=dayData(selected).qty;el('products').innerHTML=state.products.filter(p=>p.active!==false).map(p=>`<div class="product"><div><div class="product-name">${esc(p.name)}</div><div class="product-price">${money(p.price)} por unidade</div></div><input class="qty" type="number" min="0" step="1" inputmode="numeric" aria-label="Quantidade de ${esc(p.name)}" data-id="${p.id}" value="${Number(q[p.id])||0}"><div class="money" data-sub="${p.id}">${money((Number(q[p.id])||0)*p.price)}</div></div>`).join('')||'<p class="muted">Cadastre ou ative um produto para começar.</p>';document.querySelectorAll('.qty').forEach(i=>i.addEventListener('input',()=>{const n=Math.max(0,Math.floor(Number(i.value)||0));dayData(selected).qty[i.dataset.id]=n;save();renderTotals();const p=state.products.find(x=>x.id===i.dataset.id);document.querySelector(`[data-sub="${i.dataset.id}"]`).textContent=money(n*p.price)}))}
+function renderManager(){el('productManager').innerHTML=state.products.map(p=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div style="min-width:0"><b>${esc(p.name)}</b><div class="product-price">${money(p.price)} cada · ${p.active===false?'inativo':'ativo'}</div></div><div class="actions" style="flex:0 0 auto"><button class="secondary small" data-edit="${p.id}">Editar</button><button class="secondary small" data-toggle="${p.id}">${p.active===false?'Ativar':'Desativar'}</button></div></div>`).join('');document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openProduct(b.dataset.edit));document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const p=state.products.find(x=>x.id===b.dataset.toggle);p.active=p.active===false;save();render()})}
+function renderTotals(){const t=dayTotal(selected),pt=periodTotal(),dg=Number(state.goals.day)||0,pg=Number(state.goals.pay)||0;el('selectedTotal').textContent=money(t);el('todayTotal').textContent=money(dayTotal(today()));el('periodTotal').textContent=money(pt);el('dayGoalLabel').textContent=money(dg);el('payGoalLabel').textContent=money(pg);el('dayProgressText').textContent=money(dayTotal(today()))+' / '+money(dg);el('payProgressText').textContent=money(pt)+' / '+money(pg);el('dayProgress').style.width=(dg?Math.min(100,dayTotal(today())/dg*100):0)+'%';el('payProgress').style.width=(pg?Math.min(100,pt/pg*100):0)+'%';el('payable').textContent=money(pt);const d=new Date((state.periodStart||periodStart(today()))+'T12:00:00');el('periodLabel').textContent=d.getDate()===1?'1º a 15':'16 ao fim do mês'}
+function renderHistory(){const month=el('historyMonth').value||today().slice(0,7);const rows=Object.keys(state.days).filter(d=>d.startsWith(month)).sort().reverse();el('dailyHistory').innerHTML=rows.length?'<table><thead><tr><th>Data</th><th>Unidades</th><th>Total</th></tr></thead><tbody>'+rows.map(d=>{const q=dayData(d).qty;const units=Object.values(q).reduce((a,b)=>a+(Number(b)||0),0);return `<tr><td>${d.split('-').reverse().join('/')}</td><td>${units}</td><td>${money(dayTotal(d))}</td></tr>`}).join('')+'</tbody></table>':'<p class="muted">Nenhuma produção registrada neste mês.</p>';el('paymentsHistory').innerHTML=state.payments.length?'<table><thead><tr><th>Data</th><th>Período</th><th>Valor recebido</th></tr></thead><tbody>'+state.payments.slice().reverse().map(p=>`<tr><td>${p.date.split('-').reverse().join('/')}</td><td>${p.start.split('-').reverse().join('/')} a ${p.end.split('-').reverse().join('/')}</td><td>${money(p.amount)}</td></tr>`).join('')+'</tbody></table>':'<p class="muted">Nenhum pagamento registrado ainda.</p>'}
+function render(){el('selectedDate').value=selected;renderProducts();renderManager();renderTotals();renderHistory()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openProduct(id){const p=state.products.find(x=>x.id===id);el('productDialogTitle').textContent=p?'Editar produto':'Adicionar produto';el('productId').value=p?p.id:'';el('productName').value=p?p.name:'';el('productValue').value=p?p.price:'';el('productDialog').showModal()}
+el('selectedDate').value=selected;el('selectedDate').addEventListener('change',e=>{selected=e.target.value||today();render()});
+el('historyMonth').value=today().slice(0,7);el('historyMonth').addEventListener('change',renderHistory);
+el('editGoals').onclick=()=>{el('dayGoal').value=state.goals.day||'';el('payGoal').value=state.goals.pay||'';el('goalDialog').showModal()};
+el('cancelGoals').onclick=()=>el('goalDialog').close();
+el('goalForm').addEventListener('submit',e=>{e.preventDefault();state.goals.day=Math.max(0,Number(el('dayGoal').value)||0);state.goals.pay=Math.max(0,Number(el('payGoal').value)||0);save();el('goalDialog').close();render()});
+el('addProduct').onclick=()=>openProduct(null);el('cancelProduct').onclick=()=>el('productDialog').close();
+el('productForm').addEventListener('submit',e=>{e.preventDefault();const id=el('productId').value,name=el('productName').value.trim(),price=Math.max(0,Number(el('productValue').value)||0);if(!name)return;let p=state.products.find(x=>x.id===id);if(p){p.name=name;p.price=price}else state.products.push({id:'p'+Date.now().toString(36),name,price,active:true});save();el('productDialog').close();render()});
+el('paymentReceived').onclick=()=>{const amount=periodTotal();if(amount<=0){alert('Ainda não há produção registrada nesta quinzena.');return}if(!confirm('Confirmar pagamento recebido de '+money(amount)+'? O período atual será fechado.'))return;const start=state.periodStart||periodStart(today());state.payments.push({id:'pay'+Date.now(),start,end:today(),date:today(),amount});state.periodStart=periodStart(today());save();render();alert('Pagamento registrado no histórico!')};
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}))}
+render();
+})();
+</script>
+</body></html>
